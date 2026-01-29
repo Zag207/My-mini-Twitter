@@ -1,0 +1,19 @@
+﻿services:
+  mytwitter:
+    image: mytwitter
+    build:
+      context: .
+      dockerfile: MyTwitter/Dockerfile
+  postgres:
+    image: postgres:15.15-alpine3.23
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    environment:
+      POSTGRES_DB: mytwitter
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+    ports:
+      - "5432:5432"
+
+volumes:
+  postgres_data:

@@ -1,0 +1,101 @@
+@startuml
+skinparam classAttributeIconSize 0
+
+package MyTwitter.Domain {
+
+class User {
+    Guid Id
+    string UserName
+    string Email
+    string PasswordHash
+    string? Bio
+    string? AvatarUrl
+    DateTime CreatedAt
+    bool IsVerified
+}
+
+class Post {
+    Guid Id
+    string Text
+    int LikeCount
+    int DislikeCount
+    int RepostCount
+    DateTime CreatedAt
+    Guid AuthorId
+}
+
+class Comment {
+    Guid Id
+    string Text
+    DateTime CreatedAt
+    Guid AuthorId
+    Guid PostId
+}
+
+class Like {
+    Guid Id
+    Guid UserId
+    Guid PostId
+    DateTime CreatedAt
+}
+
+class Dislike {
+    Guid Id
+    Guid UserId
+    Guid PostId
+    DateTime CreatedAt
+}
+
+class Repost {
+    Guid Id
+    Guid UserId
+    Guid RepostedPostId
+    Guid PostId
+    DateTime CreatedAt
+}
+
+note "Модель для подписок и подписчиков" as N2
+
+class Follows {
+    Guid Id
+    DateTime CreatedAt
+    Guid FollowerId
+    Guid FolloweeId
+}
+
+Follows .. N2
+
+class MediaForPost {
+    Guid Id
+    string MediaUrl
+    MediaType MediaType
+    Guid PostId
+}
+
+enum MediaType {
+    Video
+    Image
+    Gif
+}
+
+}
+
+/' --------- Relationships --------- '/
+
+User "1" -- "0..N" Post : creates
+User "1" -- "0..N" Comment : writes
+User "1" -- "0..N" Like
+User "1" -- "0..N" Dislike
+User "1" -- "0..N" Repost
+
+User "1" -- "0..N" Follows : Subscribe
+Follows "0..N" -- "1" User : Subscribe_target
+
+Post "1" -- "0..N" Comment : has
+Post "1" -- "0..N" Like
+Post "1" -- "0..N" Dislike
+Post "1" -- "0..N" Repost : from_repost
+Repost "1" -- "1" Post : to_repost
+Post "1" -- "0..N" MediaForPost : contains
+
+@enduml

@@ -1,0 +1,22 @@
+﻿namespace MyTwitter.Domain;
+
+public class User
+{
+    public Guid Id { get; set; }
+    public string UserName { get; set; } = "";
+    public string Email { get; set; } = "";
+    public string PasswordHash { get; set; } = "";
+    public string? Bio { get; set; }
+    public string? AvatarUrl { get; set; }
+    public DateTime CreatedAt { get; set; }
+    public bool IsVerified { get; set; }
+    
+    public IList<Post> Posts { get; set; } = new List<Post>();
+    public IList<Comment> Comments { get; set; } = new List<Comment>();
+    public IList<Like> Likes { get; set; } = new List<Like>();
+    public IList<Dislike> Dislikes { get; set; } = new List<Dislike>();
+    public IList<Repost> Reposts { get; set; } = new List<Repost>();
+    
+    public IList<Follow> Followers { get; set; } = new List<Follow>();
+    public IList<Follow> FollowUsers { get; set; } = new List<Follow>();
+}
