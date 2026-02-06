@@ -4,14 +4,14 @@ using MyTwitter.Domain;
 
 namespace Persistence.Configurations;
 
-public class MediaForPostConfiguration :  IEntityTypeConfiguration<MediaForPost>
+public class MediaAttachmentConfiguration :  IEntityTypeConfiguration<MediaAttachment>
 {
-    public void Configure(EntityTypeBuilder<MediaForPost> builder)
+    public void Configure(EntityTypeBuilder<MediaAttachment> builder)
     {
         builder.HasKey(r => r.Id);
         
         builder.HasOne(m => m.Post)
-            .WithOne(p => p.Media)
-            .HasForeignKey<MediaForPost>(m => m.PostId);
+            .WithMany(p => p.Medias)
+            .HasForeignKey(m => m.PostId);
     }
 }
