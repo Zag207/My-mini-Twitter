@@ -1,7 +1,6 @@
 namespace MyTwitter.Domain;
 
 // Подписки
-//TODO: Создать конфигурацию со связями обязательно
 public class Follow
 {
     public Guid Id { get; set; }
