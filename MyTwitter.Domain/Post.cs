@@ -19,5 +19,5 @@ public class Post
     public IList<Like> Likes { get; set; } = new List<Like>();
     public IList<Dislike> Dislikes { get; set; } = new List<Dislike>();
     public IList<Repost> Reposts { get; set; } = new List<Repost>();
-    public MediaForPost? Media { get; set; }
+    public IList<PostMediaAttachment> Medias { get; set; } = new  List<PostMediaAttachment>();
 }

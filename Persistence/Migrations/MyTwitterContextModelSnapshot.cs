@@ -132,14 +132,19 @@ namespace Persistence.Migrations
                         .IsRequired()
                         .HasColumnType("text");
 
+                    b.Property<DateTime>("CreatedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("timestamp with time zone")
+                        .HasDefaultValueSql("CURRENT_TIMESTAMP");
+
+                    b.Property<int>("Discriminator")
+                        .HasColumnType("integer");
+
                     b.Property<int>("DisplayOrder")
                         .HasColumnType("integer");
 
                     b.Property<int>("MediaType")
                         .HasColumnType("integer");
-
-                    b.Property<Guid>("PostId")
-                        .HasColumnType("uuid");
 
                     b.Property<string>("S3Key")
                         .IsRequired()
@@ -147,9 +152,11 @@ namespace Persistence.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("PostId");
+                    b.ToTable("MediaAttachments");
 
-                    b.ToTable("MediaForPost");
+                    b.HasDiscriminator<int>("Discriminator");
+
+                    b.UseTphMappingStrategy();
                 });
 
             modelBuilder.Entity("MyTwitter.Domain.Post", b =>
@@ -230,9 +237,6 @@ namespace Persistence.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uuid");
 
-                    b.Property<string>("AvatarUrl")
-                        .HasColumnType("text");
-
                     b.Property<string>("Bio")
                         .HasColumnType("text");
 
@@ -259,6 +263,31 @@ namespace Persistence.Migrations
                     b.HasKey("Id");
 
                     b.ToTable("Users");
+                });
+
+            modelBuilder.Entity("MyTwitter.Domain.AvatarMediaAttachment", b =>
+                {
+                    b.HasBaseType("MyTwitter.Domain.MediaAttachment");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid");
+
+                    b.HasIndex("UserId")
+                        .IsUnique();
+
+                    b.HasDiscriminator().HasValue(0);
+                });
+
+            modelBuilder.Entity("MyTwitter.Domain.PostMediaAttachment", b =>
+                {
+                    b.HasBaseType("MyTwitter.Domain.MediaAttachment");
+
+                    b.Property<Guid>("PostId")
+                        .HasColumnType("uuid");
+
+                    b.HasIndex("PostId");
+
+                    b.HasDiscriminator().HasValue(1);
                 });
 
             modelBuilder.Entity("MyTwitter.Domain.Comment", b =>
@@ -337,17 +366,6 @@ namespace Persistence.Migrations
                     b.Navigation("User");
                 });
 
-            modelBuilder.Entity("MyTwitter.Domain.MediaAttachment", b =>
-                {
-                    b.HasOne("MyTwitter.Domain.Post", "Post")
-                        .WithMany("Medias")
-                        .HasForeignKey("PostId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
-
-                    b.Navigation("Post");
-                });
-
             modelBuilder.Entity("MyTwitter.Domain.Post", b =>
                 {
                     b.HasOne("MyTwitter.Domain.User", "Author")
@@ -386,6 +404,28 @@ namespace Persistence.Migrations
                     b.Navigation("User");
                 });
 
+            modelBuilder.Entity("MyTwitter.Domain.AvatarMediaAttachment", b =>
+                {
+                    b.HasOne("MyTwitter.Domain.User", "User")
+                        .WithOne("AvatarImageAttachment")
+                        .HasForeignKey("MyTwitter.Domain.AvatarMediaAttachment", "UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("User");
+                });
+
+            modelBuilder.Entity("MyTwitter.Domain.PostMediaAttachment", b =>
+                {
+                    b.HasOne("MyTwitter.Domain.Post", "Post")
+                        .WithMany("Medias")
+                        .HasForeignKey("PostId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Post");
+                });
+
             modelBuilder.Entity("MyTwitter.Domain.Post", b =>
                 {
                     b.Navigation("Comments");
@@ -403,6 +443,8 @@ namespace Persistence.Migrations
 
             modelBuilder.Entity("MyTwitter.Domain.User", b =>
                 {
+                    b.Navigation("AvatarImageAttachment");
+
                     b.Navigation("Comments");
 
                     b.Navigation("Dislikes");
