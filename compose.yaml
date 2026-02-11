@@ -4,6 +4,9 @@
     build:
       context: .
       dockerfile: MyTwitter/Dockerfile
+    networks:
+      - mytwitter_net
+    
   postgres:
     image: postgres:15.15-alpine3.23
     volumes:
@@ -12,8 +15,30 @@
       POSTGRES_DB: mytwitter
       POSTGRES_USER: postgres
       POSTGRES_PASSWORD: postgres
+    networks:
+      - mytwitter_net
     ports:
       - "5432:5432"
+  garageS3:
+    image: dxflrs/garage:v1.3.1
+    restart: unless-stopped
+    ports:                             
+      - "3900:3900"                    # S3 API
+      - "3903:3903"                    # Admin API (garage status, key create и т.д.)
+      - "3902:3902"                    # S3 Web
+    volumes:
+      - ./garageFiles/garage.toml:/etc/garage.toml:ro
+      - ./garageFiles/secrets/rpc_secret.txt:/etc/rpc_secret.txt:ro
+      - ./garageFiles/garage-meta:/var/lib/garage/meta
+      - ./garageFiles/garage-data:/var/lib/garage/data
+    environment:
+      RUST_LOG: "garage=info"             # логи, можно garage=debug для отладки
+    networks:
+      - mytwitter_net
 
 volumes:
   postgres_data:
+
+networks:
+  mytwitter_net:
+    driver: bridge
