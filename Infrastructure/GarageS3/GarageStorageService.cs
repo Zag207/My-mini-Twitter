@@ -2,13 +2,29 @@
 using Amazon.S3.Model;
 using Application.Common.DTO;
 using Application.Common.Interfaces;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using MyTwitter.Domain;
 
 namespace Infrastructure.GarageS3;
 
-public class GarageStorageService(IAmazonS3 client, IOptions<GarageS3Settings> settings) : IStorageService
+public class GarageStorageService : IStorageService
 {
+    private readonly IAmazonS3 _client;
+    private readonly IOptions<GarageS3Settings> _settings;
+    private readonly ILogger<GarageStorageService> _logger;
+
+    public GarageStorageService(
+        IAmazonS3 client,
+        IOptions<GarageS3Settings> settings,
+        ILogger<GarageStorageService> logger
+    )
+    {
+        _client = client;
+        _settings = settings;
+        _logger = logger;
+    }
+    
     public async Task<MediaDTO> UploadMediaAsync(
         Stream fileStream, 
         string fileName,
@@ -18,8 +34,17 @@ public class GarageStorageService(IAmazonS3 client, IOptions<GarageS3Settings> s
         CancellationToken cancellationToken = default
         )
     {
-        if (fileStream is null || fileStream == Stream.Null)
+        _logger.LogInformation(
+            "Uploading file {fileName} to bucket {bucketName}", 
+            fileName, 
+            _settings.Value.BucketName
+            );
+        
+        if (fileStream == Stream.Null)
+        {
+            _logger.LogError("File {fileName} is null or empty", fileName);
             throw new ArgumentNullException(nameof(fileStream));
+        }
         
         string extension = string.IsNullOrEmpty(fileName) ? "" : Path.GetExtension(fileName);
         string key = string.IsNullOrEmpty(prefix) ?
@@ -28,7 +53,7 @@ public class GarageStorageService(IAmazonS3 client, IOptions<GarageS3Settings> s
 
         var request = new PutObjectRequest
         {
-            BucketName = settings.Value.BucketName,
+            BucketName = _settings.Value.BucketName,
             Key = key,
             InputStream = fileStream,
             ContentType = contentType,
@@ -36,8 +61,31 @@ public class GarageStorageService(IAmazonS3 client, IOptions<GarageS3Settings> s
             AutoResetStreamPosition =  true,
             UseChunkEncoding = false,
         };
+
+        try
+        {
+            var response = await _client.PutObjectAsync(request, cancellationToken);
+
+            _logger.LogInformation("Success uploading file to S3. Key: {keyS3}, ETag: {etag}, StatusCode: {code}.",
+                key,
+                response.ETag,
+                response.HttpStatusCode);
+        }
+        catch (AmazonS3Exception ex)
+        {
+            _logger.LogError("Error uploading file to S3. Key: {keyS3}, ErrorCode: {errorCode}, StatusCode: {statusCode}.",
+                key,
+                ex.ErrorCode,
+                ex.StatusCode);
+            throw;
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError("Unknown error in uploading file to S3. Key: {keyS3}, ErrorMessage: {mes}.",
+                key,
+                ex.Message);
+        }
         
-        await client.PutObjectAsync(request,  cancellationToken);
 
         var mediaType = contentType switch
         {
@@ -62,36 +110,73 @@ public class GarageStorageService(IAmazonS3 client, IOptions<GarageS3Settings> s
         CancellationToken cancellationToken = default
         )
     {
+        _logger.LogInformation("Deleting file {key}", key);
+        
         if (string.IsNullOrEmpty(key))
+        {
+            _logger.LogError("Key is null or empty");
             throw new ArgumentNullException(nameof(key));
+        }
 
         var request = new DeleteObjectRequest
         {
-            BucketName = settings.Value.BucketName,
+            BucketName = _settings.Value.BucketName,
             Key = key
         };
 
-        await client.DeleteObjectAsync(request, cancellationToken);
+        try
+        {
+            var response = await _client.DeleteObjectAsync(request, cancellationToken);
+            
+            _logger.LogInformation("Success deleting file {key}. Status code: {statusCode}", 
+                key, 
+                response.HttpStatusCode
+                );
+        }
+        catch (Exception e)
+        {
+            _logger.LogError("Error deleting file {keyS3} with error {errorMessage}", key, e.Message);
+            throw;
+        }
     }
 
     public async Task<string> GetPresignedUrlAsync(
         string key, 
         TimeSpan expiresIn = default, 
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default
+        )
     {
+        _logger.LogInformation("Getting presigned URL for {key}", key);
+        
         if (string.IsNullOrEmpty(key))
+        {
+            _logger.LogError("Key is null or empty");
             throw new ArgumentNullException(nameof(key));
+        }
         
         expiresIn = expiresIn == default ? TimeSpan.FromDays(7) : expiresIn;
 
         var request = new GetPreSignedUrlRequest
         {
-            BucketName = settings.Value.BucketName,
+            BucketName = _settings.Value.BucketName,
             Key = key,
             Expires = DateTime.UtcNow + expiresIn,
             Verb = HttpVerb.GET
         };
-        
-        return await client.GetPreSignedURLAsync(request);
+
+        try
+        {
+            var response = await _client.GetPreSignedURLAsync(request);
+            
+            _logger.LogInformation("Success getting presigned url for {key}.", key);
+            return response;
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError("Error in getting file. Key: {keyS3}. ExceptionMessage: {mes}",
+                key,
+                ex.Message);
+            throw;
+        }
     }
 }
