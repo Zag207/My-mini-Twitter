@@ -30,7 +30,6 @@ public static class StorageModule
                 ServiceURL           = settings.Value.ServiceURL,
                 AuthenticationRegion = settings.Value.Region,
                 ForcePathStyle       = settings.Value.ForcePathStyle,
-                // UseHttp              = true,
             };
 
             var accessKey = settings.Value.Credentials?.AccessKey ?? string.Empty;
