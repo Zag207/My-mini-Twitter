@@ -27,7 +27,7 @@ public class GarageStorageService : IStorageService
     
     public async Task<MediaDTO> UploadMediaAsync(
         Stream fileStream, 
-        string fileName,
+        string? fileName,
         string? prefix,
         int displayOrder = 0,
         string contentType = "application/octet-stream",
