@@ -7,7 +7,7 @@ public interface IStorageService
 {
     Task<MediaDTO> UploadMediaAsync(
         Stream fileStream,
-        string fileName,
+        string? fileName,
         string? prefix,
         int displayOrder,
         string contentType,
