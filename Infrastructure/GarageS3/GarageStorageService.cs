@@ -111,7 +111,7 @@ public class GarageStorageService : IStorageService
     }
 
     public async Task DeleteMediaAsync(
-        string key, 
+        string? key, 
         CancellationToken cancellationToken = default
         )
     {
@@ -120,7 +120,7 @@ public class GarageStorageService : IStorageService
         if (string.IsNullOrEmpty(key))
         {
             _logger.LogWarning("Key is null or empty");
-            throw new ArgumentNullException();
+            return;
         }
 
         var request = new DeleteObjectRequest
