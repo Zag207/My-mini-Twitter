@@ -154,7 +154,7 @@ public class GarageStorageService : IStorageService
     }
 
     public async Task<string?> GetPresignedUrlAsync(
-        string key, 
+        string? key, 
         TimeSpan expiresIn = default, 
         CancellationToken cancellationToken = default
         )
@@ -164,7 +164,7 @@ public class GarageStorageService : IStorageService
         if (string.IsNullOrEmpty(key))
         {
             _logger.LogWarning("Key is null or empty");
-            throw  new ArgumentNullException(nameof(key));
+            return null;
         }
         
         expiresIn = expiresIn == default ? TimeSpan.FromDays(7) : expiresIn;
