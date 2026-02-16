@@ -42,7 +42,7 @@ public class GarageStorageService : IStorageService
         
         if (fileStream == Stream.Null)
         {
-            _logger.LogError("File {fileName} is null or empty", fileName);
+            _logger.LogWarning("File {fileName} is null or empty", fileName);
             throw new ArgumentNullException(nameof(fileStream));
         }
         
@@ -70,6 +70,11 @@ public class GarageStorageService : IStorageService
                 key,
                 response.ETag,
                 response.HttpStatusCode);
+        }
+        catch (OperationCanceledException)
+        {
+            _logger.LogInformation("Uploading file {fileName} canceled.", fileName);
+            throw;
         }
         catch (AmazonS3Exception ex)
         {
@@ -114,8 +119,8 @@ public class GarageStorageService : IStorageService
         
         if (string.IsNullOrEmpty(key))
         {
-            _logger.LogError("Key is null or empty");
-            throw new ArgumentNullException(nameof(key));
+            _logger.LogWarning("Key is null or empty");
+            throw new ArgumentNullException();
         }
 
         var request = new DeleteObjectRequest
@@ -133,9 +138,17 @@ public class GarageStorageService : IStorageService
                 response.HttpStatusCode
                 );
         }
+        catch (OperationCanceledException)
+        {
+            _logger.LogInformation("Deleting file with {key} canceled.", key);
+            throw;
+        }
         catch (Exception e)
         {
-            _logger.LogError("Error deleting file {keyS3} with error {errorMessage}", key, e.Message);
+            _logger.LogError("Error deleting file {keyS3} with error {errorMessage}. Stack trace: {exStackTrace}", 
+                key, 
+                e.Message,
+                e.StackTrace);
             throw;
         }
     }
@@ -150,9 +163,8 @@ public class GarageStorageService : IStorageService
         
         if (string.IsNullOrEmpty(key))
         {
-            _logger.LogError("Key is null or empty");
-
-            return null;
+            _logger.LogWarning("Key is null or empty");
+            throw  new ArgumentNullException(nameof(key));
         }
         
         expiresIn = expiresIn == default ? TimeSpan.FromDays(7) : expiresIn;
@@ -168,15 +180,21 @@ public class GarageStorageService : IStorageService
         try
         {
             var response = await _client.GetPreSignedURLAsync(request);
-            
+
             _logger.LogInformation("Success getting presigned url for {key}.", key);
             return response;
         }
+        catch (OperationCanceledException)
+        {
+            _logger.LogInformation("Getting presigned URL for {key} canceled.", key);
+            throw;
+        }
         catch (Exception ex)
         {
-            _logger.LogError("Error in getting file. Key: {keyS3}. ExceptionMessage: {mes}",
+            _logger.LogError("Error in getting url. Key: {keyS3}. ExceptionMessage: {mes}. StackTrace: {exStackTrace}",
                 key,
-                ex.Message);
+                ex.Message,
+                ex.StackTrace);
             throw;
         }
     }
