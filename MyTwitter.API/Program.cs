@@ -1,5 +1,8 @@
 using Infrastructure;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
 using MyTwitter.API.TestsAPI;
+using Persistence;
 using Serilog;
 using Serilog.Events;
 using Serilog.Formatting.Json;
@@ -29,6 +32,13 @@ Log.Logger = new LoggerConfiguration()
     .CreateBootstrapLogger();
 
 builder.Host.UseSerilog();
+
+builder.Services.Configure<PostgresConnectionSettings>(builder.Configuration.GetSection("DbContextOptions"));
+builder.Services.AddDbContext<MyTwitterContext>((sp, options) =>
+{
+    var dbOptions = sp.GetRequiredService<IOptions<PostgresConnectionSettings>>();
+    options.UseNpgsql(dbOptions.Value.GetConnectionString());
+});
 
 // Add services to the container.
 // Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
