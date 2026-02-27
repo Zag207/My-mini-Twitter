@@ -6,7 +6,7 @@ using Microsoft.EntityFrameworkCore.Migrations;
 namespace Persistence.Migrations
 {
     /// <inheritdoc />
-    public partial class Initial : Migration
+    public partial class NewfieldinMediaAttachment : Migration
     {
         /// <inheritdoc />
         protected override void Up(MigrationBuilder migrationBuilder)
@@ -20,8 +20,7 @@ namespace Persistence.Migrations
                     Email = table.Column<string>(type: "text", nullable: false),
                     PasswordHash = table.Column<string>(type: "text", nullable: false),
                     Bio = table.Column<string>(type: "text", nullable: true),
-                    AvatarUrl = table.Column<string>(type: "text", nullable: true),
-                    CreatedAt = table.Column<DateTime>(type: "timestamp with time zone", nullable: false),
+                    CreatedAt = table.Column<DateTime>(type: "timestamp with time zone", nullable: false, defaultValueSql: "CURRENT_TIMESTAMP"),
                     IsVerified = table.Column<bool>(type: "boolean", nullable: false)
                 },
                 constraints: table =>
@@ -60,11 +59,11 @@ namespace Persistence.Migrations
                 columns: table => new
                 {
                     Id = table.Column<Guid>(type: "uuid", nullable: false),
-                    Text = table.Column<string>(type: "text", nullable: false),
-                    LikeCount = table.Column<int>(type: "integer", nullable: false),
-                    DislikeCount = table.Column<int>(type: "integer", nullable: false),
-                    RepostCount = table.Column<int>(type: "integer", nullable: false),
-                    CreatedAt = table.Column<DateTime>(type: "timestamp with time zone", nullable: false),
+                    Text = table.Column<string>(type: "text", nullable: false, defaultValue: ""),
+                    LikeCount = table.Column<int>(type: "integer", nullable: false, defaultValue: 0),
+                    DislikeCount = table.Column<int>(type: "integer", nullable: false, defaultValue: 0),
+                    RepostCount = table.Column<int>(type: "integer", nullable: false, defaultValue: 0),
+                    CreatedAt = table.Column<DateTime>(type: "timestamp with time zone", nullable: false, defaultValueSql: "CURRENT_TIMESTAMP"),
                     AuthorId = table.Column<Guid>(type: "uuid", nullable: false)
                 },
                 constraints: table =>
@@ -158,21 +157,32 @@ namespace Persistence.Migrations
                 });
 
             migrationBuilder.CreateTable(
-                name: "MediaForPost",
+                name: "MediaAttachments",
                 columns: table => new
                 {
                     Id = table.Column<Guid>(type: "uuid", nullable: false),
-                    MediaUrl = table.Column<string>(type: "text", nullable: false),
                     MediaType = table.Column<int>(type: "integer", nullable: false),
-                    PostId = table.Column<Guid>(type: "uuid", nullable: false)
+                    S3Key = table.Column<string>(type: "text", nullable: false),
+                    DisplayOrder = table.Column<int>(type: "integer", nullable: false),
+                    ContentType = table.Column<string>(type: "text", nullable: false),
+                    CreatedAt = table.Column<DateTime>(type: "timestamp with time zone", nullable: false, defaultValueSql: "CURRENT_TIMESTAMP"),
+                    Discriminator = table.Column<int>(type: "integer", nullable: false),
+                    UserId = table.Column<Guid>(type: "uuid", nullable: true),
+                    PostId = table.Column<Guid>(type: "uuid", nullable: true)
                 },
                 constraints: table =>
                 {
-                    table.PrimaryKey("PK_MediaForPost", x => x.Id);
+                    table.PrimaryKey("PK_MediaAttachments", x => x.Id);
                     table.ForeignKey(
-                        name: "FK_MediaForPost_Posts_PostId",
+                        name: "FK_MediaAttachments_Posts_PostId",
                         column: x => x.PostId,
                         principalTable: "Posts",
+                        principalColumn: "Id",
+                        onDelete: ReferentialAction.Cascade);
+                    table.ForeignKey(
+                        name: "FK_MediaAttachments_Users_UserId",
+                        column: x => x.UserId,
+                        principalTable: "Users",
                         principalColumn: "Id",
                         onDelete: ReferentialAction.Cascade);
                 });
@@ -251,9 +261,14 @@ namespace Persistence.Migrations
                 column: "UserId");
 
             migrationBuilder.CreateIndex(
-                name: "IX_MediaForPost_PostId",
-                table: "MediaForPost",
-                column: "PostId",
+                name: "IX_MediaAttachments_PostId",
+                table: "MediaAttachments",
+                column: "PostId");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_MediaAttachments_UserId",
+                table: "MediaAttachments",
+                column: "UserId",
                 unique: true);
 
             migrationBuilder.CreateIndex(
@@ -276,6 +291,12 @@ namespace Persistence.Migrations
                 name: "IX_Reposts_UserId",
                 table: "Reposts",
                 column: "UserId");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_Users_UserName",
+                table: "Users",
+                column: "UserName",
+                unique: true);
         }
 
         /// <inheritdoc />
@@ -294,7 +315,7 @@ namespace Persistence.Migrations
                 name: "Likes");
 
             migrationBuilder.DropTable(
-                name: "MediaForPost");
+                name: "MediaAttachments");
 
             migrationBuilder.DropTable(
                 name: "Reposts");

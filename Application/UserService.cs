@@ -1,3 +1,4 @@
+using Application.Common;
 using Application.Common.DTO;
 using Application.Common.Interfaces;
 using Application.Extensions;
@@ -28,84 +29,48 @@ public class UserService
         _passwordService = passwordService;
     }
 
-    public async Task<UserWithFollowersDto?> GetByUserNameWithFollowersAsync(string userName, CancellationToken ct =  default)
+    public async Task<Result<UserWithFollowersDto>> GetByUserNameWithFollowersAsync(string userName, CancellationToken ct =  default)
     {
         _logger.LogInformation("Getting user {UserName}", userName);
 
-        User? user;
-
-        try
-        {
-            user = await _db.Users
+        var user = await _db.Users
                 .Include(u => u.Followers)
                 .Include(u => u.AvatarImageAttachment)
                 .FirstOrDefaultAsync(u => u.UserName == userName, ct);
-        }
-        catch (Exception e)
-        {
-            _logger.LogError("Failed to get user {UserName}. Exception: {eMes}", userName, e.Message);
-            throw;
-        }
         
         if(user == null)
         {
             _logger.LogWarning("User {UserName} not found", userName);
-            return null;
+            return Result<UserWithFollowersDto>.Failure("Db.NotFound", $"User not found");
         }
 
         var key = user.AvatarImageAttachment?.S3Key;
         var followersCount = user.Followers.Count;
-        var res = new UserWithFollowersDto
-        {
-            UserName = user.UserName,
-            Email = user.Email,
-            Bio =  user.Bio,
-            AvatarUrl =  null,
-            CreatedAt = user.CreatedAt,
-            FollowersCount = followersCount,
-        };
-
-        try
-        {
-            var avatarUrl = await _storage.GetPresignedUrlAsync(
-                key,
-                TimeSpan.FromDays(7),
-                ct);
-
-            _logger.LogInformation("Got avatarUrl from S3, with {keyS3}", key);
-
-            res.AvatarUrl = avatarUrl;
-        }
-        catch (Exception e)
-        {
-            _logger.LogWarning("Failed to get user avatar {UserName} by key {keyS3}. Exception: {eMes}", 
-                userName, 
-                key,
-                e.Message);
-        }
         
-        return res;
+        var avatarUrl = await _storage.GetPresignedUrlAsync(
+            key,
+            ct);
+
+        _logger.LogInformation("Got avatarUrl from S3, with {keyS3}", key);
+
+        return Result<UserWithFollowersDto>.Success(user.ToUserWithFollowersDto(followersCount, avatarUrl));
     }
 
     public async Task<List<UserWithFollowersDto>> GetUsersWithFollowersAsync(CancellationToken ct = default)
     {
-        var users = await _db.Users
+        var usersWithAvatarAndFollowersCount = await _db.Users
             .Select(u => new
             {
-                u.Id,
-                u.UserName,
-                u.Email,
-                u.Bio,
-                u.CreatedAt,
+                User = u,
                 AvatarKeyS3 = u.AvatarImageAttachment != null ? u.AvatarImageAttachment.S3Key : null,
                 FollowersCount = u.Followers.Count
             })
             .ToListAsync(ct);
         
-        var tasks = users.Select(async u => new
+        var tasks = usersWithAvatarAndFollowersCount.Select(async u => new
         {
-            UserId =  u.Id,
-            AvatarUrl = await _storage.GetPresignedUrlAsync(u.AvatarKeyS3, TimeSpan.FromDays(7), ct),
+            UserId =  u.User.Id,
+            AvatarUrl = await _storage.GetPresignedUrlAsync(u.AvatarKeyS3, ct),
         }).ToList();
 
         var urls = await Task.WhenAll(tasks);
@@ -114,25 +79,23 @@ public class UserService
             u => u.AvatarUrl
             );
 
-        return users.Select(u => new UserWithFollowersDto
-        {
-            UserName = u.UserName,
-            AvatarUrl = urlsDict.TryGetValue(u.Id, out var url) ? url : null,
-            Bio = u.Bio,
-            CreatedAt = u.CreatedAt,
-            Email = u.Email,
-            FollowersCount = u.FollowersCount
-        }).ToList();
+        return usersWithAvatarAndFollowersCount.Select(u => 
+            u.User.ToUserWithFollowersDto(u.FollowersCount, urlsDict.GetValueOrDefault(u.User.Id))).ToList();
     }
     
     public async Task<bool> DeleteByUserNameAsync(string userName, CancellationToken ct = default)
     {
+        var user = await _db.Users
+            .Include(user => user.AvatarImageAttachment)
+            .FirstOrDefaultAsync(u => u.UserName == userName, ct);
+        
         var a = await _db.Users.Where(u => u.UserName == userName).ExecuteDeleteAsync(ct);
+        await _storage.DeleteMediaAsync(user?.AvatarImageAttachment?.S3Key, ct);
 
         return a > 0;
     }
 
-    public async Task<User> CreateUser(CreateUserDto createUserDto, CancellationToken ct = default)
+    public async Task<Result<UserBaseDto>> CreateUser(CreateUserDto createUserDto, CancellationToken ct = default)
     {
         var isUserNameUnique = await _db.Users
             .Select(u => u.UserName)
@@ -143,7 +106,7 @@ public class UserService
             _logger.LogWarning("The username {username} of the created user is not unique", 
                 createUserDto.UserName);
 
-            throw new ArgumentException("The username is not unique");
+            return Result<UserBaseDto>.Failure("Validation.NotUnique", "The username is not unique");
         }
 
         var passwordHash = _passwordService.HashPassword(createUserDto.Password);
@@ -181,29 +144,34 @@ public class UserService
                     e.Message);
             }
         }
+        
+        await _db.Users.AddAsync(user, ct);
+        await _db.SaveChangesAsync(ct);
 
-        try
-        {
-            await _db.Users.AddAsync(user, ct);
-            await _db.SaveChangesAsync(ct);
-        }
-        catch (Exception e)
-        {
-            _logger.LogError("Error with create new user {@user}. Error {@error}.", user, e);
-            throw;
-        }
-
-        return user;
+        return Result<UserBaseDto>.Success(user.ToUserBaseDto());
     }
 
-    public async Task<User?> UpdateUser(UpdateUserDto updateUserDto, CancellationToken ct = default)
+    public async Task<Result<UserBaseDto>> UpdateUser(string userName, UpdateUserDto updateUserDto, CancellationToken ct = default)
     {
-        var user = await _db.Users.FirstOrDefaultAsync(u => u.UserName == updateUserDto.UserName, ct);
+        var user = await _db.Users.FirstOrDefaultAsync(u => u.UserName == userName, ct);
 
         if (user == null)
         {
             _logger.LogWarning("User with {username} not found", updateUserDto.UserName);
-            throw new KeyNotFoundException("User not found");
+            
+            return Result<UserBaseDto>.Failure("Db.NotFound", "User not found");
+        }
+
+        if (!string.IsNullOrEmpty(updateUserDto.UserName))
+        {
+            var isNewUserNameUnique = await _db.Users.AllAsync(u => u.UserName != updateUserDto.UserName, ct);
+            
+            if (!isNewUserNameUnique)
+            {
+                _logger.LogWarning("The username {username} is not unique", updateUserDto.UserName);
+                
+                return Result<UserBaseDto>.Failure("Validation.NotUnique", "The username is not unique");
+            }
         }
 
         user.UserName = updateUserDto.UserName.GetValueIfEmpty(user.UserName)!;
@@ -220,7 +188,7 @@ public class UserService
                 updateUserDto.NewAvatar.ContentType,
                 ct
                 );
-
+            
             user.AvatarImageAttachment = mediaDto.ToAvatarAttachment();
         }
         
@@ -228,6 +196,6 @@ public class UserService
         
         _logger.LogInformation("User {username} has been updated", updateUserDto.UserName);
         
-        return user;
+        return Result<UserBaseDto>.Success(user.ToUserBaseDto());
     }
 }

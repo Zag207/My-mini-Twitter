@@ -9,6 +9,7 @@ public class GarageS3Settings
     public bool ForcePathStyle { get; set;} = true;
     public string BucketName { get; set; } = null!;
     public AwsCredentials? Credentials { get; set; }
+    public int PresignedUrlDefaultLiveTimeDays { get; set; }
 
     public class AwsCredentials
     {

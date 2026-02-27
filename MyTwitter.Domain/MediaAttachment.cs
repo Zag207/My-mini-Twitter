@@ -15,6 +15,36 @@ public enum MediaAttachmentDiscriminatorType
     PostAttachment
 }
 
+public class MediaUrl
+{
+    public DateTime SetValueTime { get; private set; }
+    public string Url { get; private set; } = null!;
+    
+    public MediaUrl(){}
+
+    public MediaUrl(string mediaUrl)
+    {
+        Url =  mediaUrl;
+        SetValueTime = DateTime.UtcNow;
+    }
+
+    public string? GetPresignedUrl()
+    {
+        var diff = DateTime.UtcNow - SetValueTime;
+
+        if (diff.Milliseconds < TimeSpan.FromDays(4).TotalMilliseconds)
+            return Url;
+            
+        return null;
+    }
+
+    public void RefreshUrl(string newUrl)
+    {
+        Url = newUrl;
+        SetValueTime = DateTime.UtcNow;
+    }
+}
+
 public abstract class MediaAttachment
 {
     public Guid Id { get; set; }
@@ -22,7 +52,8 @@ public abstract class MediaAttachment
     public string S3Key { get; set; } = null!;
     public int DisplayOrder { get; set; }
     public string ContentType { get; set; } = null!;
-    public DateTime CreatedAt { get; set; }
+    public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
+    public MediaUrl? PresignedUrl { get; set; } 
 }
 
 public class AvatarMediaAttachment :  MediaAttachment

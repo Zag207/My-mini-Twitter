@@ -6,5 +6,6 @@ public record MediaDTO(
     MediaAttachmentType MediaType,
     string S3Key,
     int DisplayOrder,
-    string ContentType
+    string ContentType,
+    string MediaUrl
     );

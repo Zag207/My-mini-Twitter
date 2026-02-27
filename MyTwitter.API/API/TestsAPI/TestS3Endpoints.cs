@@ -45,7 +45,7 @@ public static class TestS3Endpoints
             CancellationToken ct = default
         ) =>
         {
-            string url = await storageService.GetPresignedUrlAsync(keyS3, TimeSpan.FromDays(1), ct);
+            string url = await storageService.GetPresignedUrlAsync(keyS3, ct);
             return Results.Ok(url);
         });
     }

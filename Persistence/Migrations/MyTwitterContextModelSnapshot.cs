@@ -241,9 +241,7 @@ namespace Persistence.Migrations
                         .HasColumnType("text");
 
                     b.Property<DateTime>("CreatedAt")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("timestamp with time zone")
-                        .HasDefaultValueSql("CURRENT_TIMESTAMP");
+                        .HasColumnType("timestamp with time zone");
 
                     b.Property<string>("Email")
                         .IsRequired()
@@ -367,6 +365,33 @@ namespace Persistence.Migrations
                     b.Navigation("Post");
 
                     b.Navigation("User");
+                });
+
+            modelBuilder.Entity("MyTwitter.Domain.MediaAttachment", b =>
+                {
+                    b.OwnsOne("MyTwitter.Domain.MediaUrl", "PresignedUrl", b1 =>
+                        {
+                            b1.Property<Guid>("MediaAttachmentId")
+                                .HasColumnType("uuid");
+
+                            b1.Property<DateTime>("SetValueTime")
+                                .HasColumnType("timestamp with time zone")
+                                .HasColumnName("PresignedSetTime");
+
+                            b1.Property<string>("Url")
+                                .IsRequired()
+                                .HasColumnType("text")
+                                .HasColumnName("PresignedUrl");
+
+                            b1.HasKey("MediaAttachmentId");
+
+                            b1.ToTable("MediaAttachments");
+
+                            b1.WithOwner()
+                                .HasForeignKey("MediaAttachmentId");
+                        });
+
+                    b.Navigation("PresignedUrl");
                 });
 
             modelBuilder.Entity("MyTwitter.Domain.Post", b =>

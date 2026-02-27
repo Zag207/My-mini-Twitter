@@ -16,5 +16,19 @@ public class MediaAttachmentConfiguration :  IEntityTypeConfiguration<MediaAttac
 
         builder.Property(m => m.CreatedAt)
             .HasDefaultValueSql("CURRENT_TIMESTAMP");
+
+        builder.OwnsOne(m => m.PresignedUrl, owner =>
+        {
+            owner.Property(p => p.Url)
+                .HasColumnName("PresignedUrl")
+                .IsRequired();
+            owner.Property(p => p.SetValueTime)
+                .HasColumnName("PresignedSetTime")
+                .IsRequired();
+        });
+        
+        builder.Property(m => m.ContentType).IsRequired();
+        builder.Property(m => m.S3Key).IsRequired();
+        builder.Property(m => m.DisplayOrder).IsRequired();
     }
 }

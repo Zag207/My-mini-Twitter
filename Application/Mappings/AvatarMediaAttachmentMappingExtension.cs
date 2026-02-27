@@ -12,7 +12,8 @@ public static class AvatarMediaAttachmentMappingExtension
             ContentType = mediaDto.ContentType,
             DisplayOrder = mediaDto.DisplayOrder,
             MediaType = mediaDto.MediaType,
-            S3Key = mediaDto.S3Key
+            S3Key = mediaDto.S3Key,
+            PresignedUrl = new MediaUrl(mediaDto.MediaUrl)
         };
     }
 }

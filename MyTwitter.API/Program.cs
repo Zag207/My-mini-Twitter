@@ -1,6 +1,9 @@
+using Application;
 using Infrastructure;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
+using MyTwitter;
+using MyTwitter.API;
 using MyTwitter.API.TestsAPI;
 using Persistence;
 using Serilog;
@@ -45,6 +48,9 @@ builder.Services.AddDbContext<MyTwitterContext>((sp, options) =>
 builder.Services.AddOpenApi();
 builder.Services.AddStorage(builder.Configuration);
 
+builder.Services.AddApplicationServices();
+builder.Services.AddValidators();
+
 var app = builder.Build();
 
 app.UsePathBase("/api");
@@ -65,6 +71,8 @@ app.Lifetime.ApplicationStarted.Register(() =>
 
     Log.Information("Приложение успешно запущено и слушает: {Urls}", urlList);
 });
+
+app.MapUserEndpoints();
 
 app.Run();
 

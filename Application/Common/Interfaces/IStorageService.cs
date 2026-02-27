@@ -14,5 +14,9 @@ public interface IStorageService
         CancellationToken cancellationToken = default
     );
     Task DeleteMediaAsync(string? key, CancellationToken cancellationToken = default);
-    Task<string?> GetPresignedUrlAsync(string? key, TimeSpan expiresIn, CancellationToken cancellationToken = default);
+
+    Task<string?> GetPresignedUrlAsync(
+        string? key,
+        CancellationToken cancellationToken = default,
+        TimeSpan expiresIn = default);
 }

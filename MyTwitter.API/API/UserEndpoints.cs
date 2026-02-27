@@ -1,4 +1,10 @@
 using Application;
+using Application.Common.DTO;
+using Application.Mappings;
+using FluentValidation;
+using Microsoft.AspNetCore.Mvc;
+using MyTwitter.Dtos;
+using MyTwitter.Validators;
 using Persistence.Migrations;
 
 namespace MyTwitter.API;
@@ -7,7 +13,7 @@ public static class UserEndpoints
 {
     public static void MapUserEndpoints(this IEndpointRouteBuilder api)
     {
-        var userGroup = api.MapGroup("users");
+        var userGroup = api.MapGroup("users").DisableAntiforgery();
 
         userGroup.MapGet("/{username}", async (
             string userName,
@@ -44,7 +50,74 @@ public static class UserEndpoints
                 return Results.InternalServerError("Какая-то ошибка на сервере");
             }
         });
-        
-        
+
+        userGroup.MapPost("/createUser", async (
+            [FromForm] CreateUserDtoApi userDto,
+            IValidator<CreateUserDtoApi> userDtoValidator,
+            UserService userService,
+            CancellationToken ct = default) =>
+        {
+            await userDtoValidator.ValidateAndThrowAsync(userDto, ct);
+
+            var user = new CreateUserDto
+            {
+                UserName = userDto.UserName,
+                Email = userDto.Email,
+                Bio = userDto.Bio,
+                Password =  userDto.Password
+            };
+
+            if (userDto.AvatarFile != null) 
+                user.AvatarInfo = userDto.AvatarFile.ToAvatarAttachmentInfo();
+            
+            await userService.CreateUser(user, ct);
+
+            return Results.Ok();
+        });
+
+        userGroup.MapDelete("/deleteUser/{userName}", async (
+            string userName,
+            UserService userService,
+            CancellationToken ct = default
+        ) =>
+        {
+            var deleteStatus = await userService.DeleteByUserNameAsync(userName, ct);
+            
+            if (deleteStatus)
+                return Results.Ok();
+            return Results.NotFound();
+        });
+
+        userGroup.MapPut("/updateUser/{userName}", async (
+            string userName,
+            [FromForm] UpdateUserDtoApi userDto,
+            IValidator<UpdateUserDtoApi> userDtoValidator,
+            UserService userService,
+            CancellationToken ct = default
+            ) =>
+        {
+            await  userDtoValidator.ValidateAndThrowAsync(userDto, ct);
+
+            var user = new UpdateUserDto
+            {
+                UserName = userDto.UserName,
+                Bio = userDto.Bio,
+                Email = userDto.Email
+            };
+            
+            if(userDto.AvatarFile != null)
+                user.NewAvatar =  userDto.AvatarFile.ToAvatarAttachmentInfo();
+
+            try
+            {
+                await userService.UpdateUser(userName, user, ct);
+
+                return Results.Redirect($"users/{user.UserName}");
+            }
+            catch (KeyNotFoundException)
+            {
+                return Results.NotFound($"User with username {userDto.UserName} not found");
+            }
+        });
     }
 }

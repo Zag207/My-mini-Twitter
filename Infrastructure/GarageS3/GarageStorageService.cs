@@ -12,6 +12,7 @@ public class GarageStorageService : IStorageService
 {
     private readonly IAmazonS3 _client;
     private readonly IOptions<GarageS3Settings> _settings;
+    private readonly TimeSpan _presignedUrlDefaultLiveTimeDays;
     private readonly ILogger<GarageStorageService> _logger;
 
     public GarageStorageService(
@@ -23,6 +24,7 @@ public class GarageStorageService : IStorageService
         _client = client;
         _settings = settings;
         _logger = logger;
+        _presignedUrlDefaultLiveTimeDays = TimeSpan.FromDays(_settings.Value.PresignedUrlDefaultLiveTimeDays);
     }
     
     public async Task<MediaDTO> UploadMediaAsync(
@@ -101,12 +103,18 @@ public class GarageStorageService : IStorageService
             _ => MediaAttachmentType.Other
         };
         
+        var url = await GetPresignedUrlAsync(key, cancellationToken);
+
+        if (url == null)
+            throw new AmazonS3Exception("Failed getting url for uploaded object");
+        
         return new MediaDTO
         (
             mediaType,
             key,
             displayOrder,
-            contentType
+            contentType,
+            url
         );
     }
 
@@ -155,10 +163,13 @@ public class GarageStorageService : IStorageService
 
     public async Task<string?> GetPresignedUrlAsync(
         string? key, 
-        TimeSpan expiresIn = default, 
-        CancellationToken cancellationToken = default
+        CancellationToken cancellationToken = default,
+        TimeSpan expiresIn = default
         )
     {
+        if (expiresIn == default)
+            expiresIn = _presignedUrlDefaultLiveTimeDays;
+        
         _logger.LogInformation("Getting presigned URL for {key}", key);
         
         if (string.IsNullOrEmpty(key))

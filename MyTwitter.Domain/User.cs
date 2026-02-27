@@ -7,7 +7,7 @@ public class User
     public string Email { get; set; } = "";
     public string PasswordHash { get; set; } = "";
     public string? Bio { get; set; }
-    public DateTime CreatedAt { get; set; }
+    public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
     public bool IsVerified { get; set; }
     
     public IList<Post> Posts { get; set; } = new List<Post>();
