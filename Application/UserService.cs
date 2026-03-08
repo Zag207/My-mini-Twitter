@@ -198,4 +198,20 @@ public class UserService
         
         return Result<UserBaseDto>.Success(user.ToUserBaseDto());
     }
+
+    public async Task<Result<UserBaseDto>> GetByUsernameUserBaseDto(string userName, CancellationToken ct = default)
+    {
+        _logger.LogInformation("Getting user {username}",  userName);
+
+        var user = await _db.Users.FirstOrDefaultAsync(u => u.UserName == userName, ct);
+
+        if (user == null)
+        {
+            _logger.LogWarning("User {username} not found", userName);
+            return Result<UserBaseDto>.Failure("Get.NotFound", $"User {userName} not found");
+        }
+        
+        _logger.LogInformation("User {username} has been found", userName);
+        return Result<UserBaseDto>.Success(user.ToUserBaseDto());
+    }
 }
