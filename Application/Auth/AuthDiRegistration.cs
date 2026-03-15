@@ -1,0 +1,43 @@
+using System.Text;
+using Application.Common.Interfaces;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.IdentityModel.Tokens;
+
+namespace Application.Auth;
+
+public static class AuthDiRegistration
+{
+    public static IServiceCollection AddJwtAuth(this IServiceCollection services, IConfiguration configuration)
+    {
+        var authJwtSettings = configuration.GetSection(nameof(AuthJwtSettings)).Get<AuthJwtSettings>();
+        var key = Encoding.UTF8.GetBytes(authJwtSettings.SecretKey);
+        
+        services.Configure<AuthJwtSettings>(configuration.GetSection("AuthSettings"));
+        
+        services.AddScoped<IAuthService, JwtAuthService>();
+        services.AddScoped<JwtService>();
+
+        services.AddAuthentication(options =>
+                options.DefaultAuthenticateScheme = JwtBearerDefaults.AuthenticationScheme)
+            .AddJwtBearer(options =>
+            {
+                options.RequireHttpsMetadata = false;
+                options.SaveToken = true;
+                options.TokenValidationParameters = new TokenValidationParameters
+                {
+                    ValidateIssuerSigningKey = true,
+                    IssuerSigningKey = new SymmetricSecurityKey(key),
+                    ValidateIssuer = true,
+                    ValidIssuer = authJwtSettings.Issuer,
+                    ValidateAudience = true,
+                    ValidAudience = authJwtSettings.Audience,
+                    ValidateLifetime = true,
+                    ClockSkew = TimeSpan.FromMinutes(5),
+                };
+            });
+
+        return services;
+    }
+}

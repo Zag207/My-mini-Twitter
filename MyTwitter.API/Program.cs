@@ -1,4 +1,5 @@
 using Application;
+using Application.Auth;
 using Infrastructure;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
@@ -47,6 +48,7 @@ builder.Services.AddDbContext<MyTwitterContext>((sp, options) =>
 // Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
 builder.Services.AddOpenApi();
 builder.Services.AddStorage(builder.Configuration);
+builder.Services.AddJwtAuth(builder.Configuration);
 
 builder.Services.AddApplicationServices();
 builder.Services.AddValidators();

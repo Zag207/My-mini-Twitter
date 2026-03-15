@@ -8,7 +8,7 @@ public static class ApplicationRegistration
     public static IServiceCollection AddApplicationServices(this IServiceCollection services)
     {
         services.AddScoped<UserService>();
-        services.AddScoped<IPasswordService, TestPasswordService>();
+        services.AddScoped<IPasswordService, BCryptPasswordService>();
         
         return services;
     }

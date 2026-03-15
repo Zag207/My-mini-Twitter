@@ -95,7 +95,7 @@ public class UserService
         return a > 0;
     }
 
-    public async Task<Result<UserBaseDto>> CreateUser(CreateUserDto createUserDto, CancellationToken ct = default)
+    public async Task<Result<User>> CreateUser(CreateUserDto createUserDto, CancellationToken ct = default)
     {
         var isUserNameUnique = await _db.Users
             .Select(u => u.UserName)
@@ -106,7 +106,7 @@ public class UserService
             _logger.LogWarning("The username {username} of the created user is not unique", 
                 createUserDto.UserName);
 
-            return Result<UserBaseDto>.Failure("Validation.NotUnique", "The username is not unique");
+            return Result<User>.Failure("Validation.NotUnique", "The username is not unique");
         }
 
         var passwordHash = _passwordService.HashPassword(createUserDto.Password);
@@ -148,7 +148,7 @@ public class UserService
         await _db.Users.AddAsync(user, ct);
         await _db.SaveChangesAsync(ct);
 
-        return Result<UserBaseDto>.Success(user.ToUserBaseDto());
+        return Result<User>.Success(user);
     }
 
     public async Task<Result<UserBaseDto>> UpdateUser(string userName, UpdateUserDto updateUserDto, CancellationToken ct = default)
@@ -213,5 +213,23 @@ public class UserService
         
         _logger.LogInformation("User {username} has been found", userName);
         return Result<UserBaseDto>.Success(user.ToUserBaseDto());
+    }
+
+    public async Task<Result<User>> GetUserByUsernameAsync(
+        string userName,
+        CancellationToken ct = default)
+    {
+        _logger.LogInformation("Getting user {username}",  userName);
+
+        var user = await _db.Users.FirstOrDefaultAsync(u => u.UserName == userName, ct);
+
+        if (user == null)
+        {
+            _logger.LogWarning("User {username} not found", userName);
+            return Result<User>.Failure("Get.NotFound", $"User {userName} not found");
+        }
+        
+        _logger.LogInformation("User {username} has been found", userName);
+        return Result<User>.Success(user);
     }
 }

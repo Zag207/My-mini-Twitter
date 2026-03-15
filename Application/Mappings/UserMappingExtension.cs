@@ -3,9 +3,6 @@ using MyTwitter.Domain;
 
 namespace Application.Mappings;
 
-//TODO: Добавить возможность хранить ссылку на объект внутри MediaAttachment и периодически её обновлять.
-// При получении ссылки обязательно её проверяю на срок действия и при необходимости обновляю
-
 public static class UserMappingExtension
 {
     public static UserBaseDto ToUserBaseDto(this User user, string? avatarUrl = null)
