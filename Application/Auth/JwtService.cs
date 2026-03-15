@@ -17,6 +17,8 @@ public class JwtService(
     {
         logger.LogInformation($"Generating token for user {user.UserName}");
         
+        var tokenHandler = new JwtSecurityTokenHandler();
+        
         var claims = new List<Claim>
         {
             new("username", user.UserName),
@@ -26,6 +28,8 @@ public class JwtService(
         var jwtToken = new JwtSecurityToken(
             expires: DateTime.UtcNow.Add(TimeSpan.FromMinutes(settings.Value.ExpiresInMinutes)),
             claims: claims,
+            issuer: settings.Value.Issuer,
+            audience: settings.Value.Audience,
             signingCredentials: new SigningCredentials(
                 new SymmetricSecurityKey(Encoding.UTF8.GetBytes(settings.Value.SecretKey)),
                 SecurityAlgorithms.HmacSha256
@@ -34,6 +38,6 @@ public class JwtService(
         
         logger.LogInformation($"Success generated token for user {user.UserName}");
         
-        return new JwtSecurityTokenHandler().WriteToken(jwtToken);
+        return tokenHandler.WriteToken(jwtToken);
     }
 }
