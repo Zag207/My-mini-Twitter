@@ -2,11 +2,12 @@ using System.Net;
 using Amazon.S3;
 using Amazon.S3.Model;
 using AwesomeAssertions;
+using Tests.IntegrationTests;
 using Xunit;
 using Assert = Xunit.Assert;
 using TestContext = Xunit.TestContext;
 
-namespace Tests.IntegrationTests;
+namespace Tests.StorageServiceTests;
 
 public class StorageServiceTests : IClassFixture<MinIoFixture>
 {

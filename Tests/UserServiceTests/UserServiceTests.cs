@@ -4,10 +4,11 @@ using Application.Mappings;
 using AwesomeAssertions;
 using Microsoft.EntityFrameworkCore;
 using MyTwitter.Domain;
+using Tests.IntegrationTests;
 using Xunit;
 using TestContext = Xunit.TestContext;
 
-namespace Tests.IntegrationTests;
+namespace Tests.UserServiceTests;
 
 public class UserServiceTests : IClassFixture<PostgresAndMinIoFixture>
 {
