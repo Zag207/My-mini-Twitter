@@ -1,5 +1,6 @@
 using Application.Common.DTO;
 using AwesomeAssertions;
+using Tests.Shared;
 using Xunit;
 using TestContext = Xunit.TestContext;
 
@@ -7,17 +8,17 @@ namespace Tests.JwtAuthTests;
 
 public class JwtAuthUnitTests : IClassFixture<InMemoryDbFixture>
 {
-    public InMemoryDbFixture _InMemoryFixture { get; set; }
+    private InMemoryDbFixture _inMemoryFixture;
 
     public JwtAuthUnitTests(InMemoryDbFixture inMemoryFixture)
     {
-        _InMemoryFixture = inMemoryFixture;
+        _inMemoryFixture = inMemoryFixture;
     }
     
     [Fact]
     public async Task TestRegisterUser_Success()
     {
-        await using var context = _InMemoryFixture.Context;
+        await using var context = _inMemoryFixture.Context;
 
         var authSettings = JwtAuthTestExtensions.GetDefaultSettings().Value;
         var (_, jwtAuthService) = JwtAuthTestExtensions.GetUserService(context);
@@ -49,7 +50,7 @@ public class JwtAuthUnitTests : IClassFixture<InMemoryDbFixture>
     [Fact]
     public async Task TestLoginUser_Success()
     {
-        await using var context = _InMemoryFixture.Context;
+        await using var context = _inMemoryFixture.Context;
         
         var (userService, jwtAuthService) = JwtAuthTestExtensions.GetUserService(context);
         var newUser = new CreateUserDto
@@ -84,7 +85,7 @@ public class JwtAuthUnitTests : IClassFixture<InMemoryDbFixture>
     [Fact]
     public async Task TestLoginUser_IncorrectPassword_Failure()
     {
-        await using var context = _InMemoryFixture.Context;
+        await using var context = _inMemoryFixture.Context;
         
         var (userService, jwtAuthService) = JwtAuthTestExtensions.GetUserService(context);
         var newUser = new CreateUserDto
@@ -111,7 +112,7 @@ public class JwtAuthUnitTests : IClassFixture<InMemoryDbFixture>
     [Fact]
     public async Task TestLoginUser_IncorrectUsername_Failure()
     {
-        await using var context = _InMemoryFixture.Context;
+        await using var context = _inMemoryFixture.Context;
         
         var (userService, jwtAuthService) = JwtAuthTestExtensions.GetUserService(context);
         var newUser = new CreateUserDto

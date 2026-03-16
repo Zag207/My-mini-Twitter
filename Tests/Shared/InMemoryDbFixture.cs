@@ -1,7 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Persistence;
 
-namespace Tests.JwtAuthTests;
+namespace Tests.Shared;
 
 public class InMemoryDbFixture : IDisposable
 {
