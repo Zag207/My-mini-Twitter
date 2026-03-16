@@ -7,7 +7,7 @@ public class Post
     public int LikeCount { get; set; }
     public int DislikeCount { get; set; }
     public int RepostCount { get; set; }
-    public DateTime CreatedAt { get; set; }
+    public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
     
     public Guid AuthorId { get; set; }
     
