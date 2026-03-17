@@ -97,9 +97,9 @@ public class UserService
 
     public async Task<Result<User>> CreateUser(CreateUserDto createUserDto, CancellationToken ct = default)
     {
-        var isUserNameUnique = await _db.Users
+        var isUserNameUnique = !await _db.Users
             .Select(u => u.UserName)
-            .AllAsync(username => username != createUserDto.UserName, ct);
+            .AnyAsync(username => username == createUserDto.UserName, ct);
         
         if (!isUserNameUnique)
         {
