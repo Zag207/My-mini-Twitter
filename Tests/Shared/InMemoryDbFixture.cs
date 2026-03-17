@@ -1,3 +1,4 @@
+using System;
 using Microsoft.EntityFrameworkCore;
 using Persistence;
 
@@ -5,7 +6,7 @@ namespace Tests.Shared;
 
 public class InMemoryDbFixture : IDisposable
 {
-    public MyTwitterContext Context => GetMyTwitterFixture();
+    public MyTwitterContext DbContext => GetMyTwitterFixture();
 
     public MyTwitterContext GetMyTwitterFixture()
     {
@@ -16,5 +17,5 @@ public class InMemoryDbFixture : IDisposable
         return new MyTwitterContext(dbOptions);
     }
     
-    public void Dispose() => Context.Dispose();
+    public void Dispose() => DbContext.Dispose();
 }
