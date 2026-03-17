@@ -1,8 +1,12 @@
+using System;
+using System.IO;
 using System.Net;
+using System.Net.Http;
+using System.Threading.Tasks;
 using Amazon.S3;
 using Amazon.S3.Model;
 using AwesomeAssertions;
-using Tests.IntegrationTests;
+using Tests.Shared;
 using Xunit;
 using Assert = Xunit.Assert;
 using TestContext = Xunit.TestContext;

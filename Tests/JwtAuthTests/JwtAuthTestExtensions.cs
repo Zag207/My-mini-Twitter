@@ -1,5 +1,9 @@
+using System;
+using System.Collections.Generic;
 using System.IdentityModel.Tokens.Jwt;
 using System.Text;
+using System.Threading;
+using System.Threading.Tasks;
 using Application;
 using Application.Auth;
 using Application.Common.DTO;
@@ -15,7 +19,7 @@ using Assert = Xunit.Assert;
 
 namespace Tests.JwtAuthTests;
 
-public class JwtAuthTestExtensions
+public static class JwtAuthTestExtensions
 {
     public static IOptions<AuthJwtSettings> GetDefaultSettings()
         => Options.Create(new AuthJwtSettings

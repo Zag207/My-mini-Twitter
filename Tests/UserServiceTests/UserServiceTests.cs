@@ -1,34 +1,46 @@
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
 using System.Net;
+using System.Net.Http;
+using System.Threading.Tasks;
 using Application.Common.DTO;
 using Application.Mappings;
 using AwesomeAssertions;
 using Microsoft.EntityFrameworkCore;
 using MyTwitter.Domain;
-using Tests.IntegrationTests;
+using Tests.Shared;
 using Xunit;
+using MinIoFixture = Tests.Shared.MinIoFixture;
 using TestContext = Xunit.TestContext;
 
 namespace Tests.UserServiceTests;
 
-public class UserServiceTests : IClassFixture<PostgresAndMinIoFixture>
+public class UserServiceTests : IClassFixture<MinIoFixture>, IClassFixture<PostgresFixture>
 {
     record FileUploadData(string Path, string ContentType, string FileName);
     
-    PostgresAndMinIoFixture _fixture;
+    MinIoFixture _minIofixture;
+    PostgresFixture _postgresFixture;
 
-    public UserServiceTests(PostgresAndMinIoFixture fixture)
+    public UserServiceTests(MinIoFixture minIofixture, PostgresFixture postgresFixture)
     {
-        _fixture = fixture;
+        _minIofixture = minIofixture;
+        _postgresFixture =  postgresFixture; 
     }
 
     [Fact]
     public async Task CreateUser_ValidData_Success()
     {
-        await _fixture.ResetStateAsync();
+        await _postgresFixture.ResetStateAsync();
         
-        var db = _fixture.DbContext;
-        var storage = _fixture.GetStorageService();
-        var userService = await _fixture.GetUserService();
+        var db = _postgresFixture.DbContext;
+        var storage = _minIofixture.GetStorageService();
+        var userService = await UserServiceTestsExtenssions.GetUserService(
+            db,
+            _minIofixture.TestBucketName,
+            _minIofixture.GetS3Client()
+            );
         
         var avatarStream = File.OpenRead("./UserAvatars/аватар1.jpg");
         
@@ -74,10 +86,14 @@ public class UserServiceTests : IClassFixture<PostgresAndMinIoFixture>
     [Fact]
     public async Task CreateUser_UsernameNotUnique_Failrue()
     {
-        await _fixture.ResetStateAsync();
+        await _postgresFixture.ResetStateAsync();
         
-        var db = _fixture.DbContext;
-        var userService = await _fixture.GetUserService();
+        var db = _postgresFixture.DbContext;
+        var userService = await UserServiceTestsExtenssions.GetUserService(
+            db,
+            _minIofixture.TestBucketName,
+            _minIofixture.GetS3Client()
+        );
         
         var user = new User
         {
@@ -107,11 +123,15 @@ public class UserServiceTests : IClassFixture<PostgresAndMinIoFixture>
     [Fact]
     public async Task GetUser_Success()
     {
-        await _fixture.ResetStateAsync();
+        await _postgresFixture.ResetStateAsync();
         
-        var db = _fixture.DbContext;
-        var storage = _fixture.GetStorageService();
-        var userService = await _fixture.GetUserService();
+        var db = _postgresFixture.DbContext;
+        var storage = _minIofixture.GetStorageService();
+        var userService = await UserServiceTestsExtenssions.GetUserService(
+            db,
+            _minIofixture.TestBucketName,
+            _minIofixture.GetS3Client()
+        );
 
         var avatarStream = File.OpenRead("./UserAvatars/аватар1.jpg");
         var mediaResult = await storage.UploadMediaAsync(
@@ -155,11 +175,15 @@ public class UserServiceTests : IClassFixture<PostgresAndMinIoFixture>
     [Fact]
     public async Task GetUsers_Success()
     {
-        await _fixture.ResetStateAsync();
+        await _postgresFixture.ResetStateAsync();
         
-        var db = _fixture.DbContext;
-        var storage = _fixture.GetStorageService();
-        var userService = await _fixture.GetUserService();
+        var db = _postgresFixture.DbContext;
+        var storage = _minIofixture.GetStorageService();
+        var userService = await UserServiceTestsExtenssions.GetUserService(
+            db,
+            _minIofixture.TestBucketName,
+            _minIofixture.GetS3Client()
+        );
 
         var fileUploadData = new List<FileUploadData>{
             new
@@ -241,11 +265,15 @@ public class UserServiceTests : IClassFixture<PostgresAndMinIoFixture>
     [Fact]
     public async Task DeleteUser_Success()
     {
-        await _fixture.ResetStateAsync();
+        await _postgresFixture.ResetStateAsync();
         
-        var db = _fixture.DbContext;
-        var storage = _fixture.GetStorageService();
-        var userService = await _fixture.GetUserService();
+        var db = _postgresFixture.DbContext;
+        var storage = _minIofixture.GetStorageService();
+        var userService = await UserServiceTestsExtenssions.GetUserService(
+            db,
+            _minIofixture.TestBucketName,
+            _minIofixture.GetS3Client()
+        );
 
         var fp = new FileUploadData(
             Path: "UserAvatars/аватар1.jpg",
@@ -301,11 +329,15 @@ public class UserServiceTests : IClassFixture<PostgresAndMinIoFixture>
     [Fact]
     public async Task UpdateUser_Success()
     {
-        await _fixture.ResetStateAsync();
+        await _postgresFixture.ResetStateAsync();
         
-        var db = _fixture.DbContext;
-        var storage = _fixture.GetStorageService();
-        var userService = await _fixture.GetUserService();
+        var db = _postgresFixture.DbContext;
+        var storage = _minIofixture.GetStorageService();
+        var userService = await UserServiceTestsExtenssions.GetUserService(
+            db,
+            _minIofixture.TestBucketName,
+            _minIofixture.GetS3Client()
+        );
         
         var fp = new FileUploadData(
             Path: "UserAvatars/аватар1.jpg",

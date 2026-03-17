@@ -1,3 +1,5 @@
+using System.Collections.Generic;
+using System.Threading.Tasks;
 using Application.Common.DTO;
 using AwesomeAssertions;
 using Tests.Shared;
@@ -18,7 +20,7 @@ public class JwtAuthUnitTests : IClassFixture<InMemoryDbFixture>
     [Fact]
     public async Task TestRegisterUser_Success()
     {
-        await using var context = _inMemoryFixture.Context;
+        await using var context = _inMemoryFixture.DbContext;
 
         var authSettings = JwtAuthTestExtensions.GetDefaultSettings().Value;
         var (_, jwtAuthService) = JwtAuthTestExtensions.GetUserService(context);
@@ -50,7 +52,7 @@ public class JwtAuthUnitTests : IClassFixture<InMemoryDbFixture>
     [Fact]
     public async Task TestLoginUser_Success()
     {
-        await using var context = _inMemoryFixture.Context;
+        await using var context = _inMemoryFixture.DbContext;
         
         var (userService, jwtAuthService) = JwtAuthTestExtensions.GetUserService(context);
         var newUser = new CreateUserDto
@@ -85,7 +87,7 @@ public class JwtAuthUnitTests : IClassFixture<InMemoryDbFixture>
     [Fact]
     public async Task TestLoginUser_IncorrectPassword_Failure()
     {
-        await using var context = _inMemoryFixture.Context;
+        await using var context = _inMemoryFixture.DbContext;
         
         var (userService, jwtAuthService) = JwtAuthTestExtensions.GetUserService(context);
         var newUser = new CreateUserDto
@@ -112,7 +114,7 @@ public class JwtAuthUnitTests : IClassFixture<InMemoryDbFixture>
     [Fact]
     public async Task TestLoginUser_IncorrectUsername_Failure()
     {
-        await using var context = _inMemoryFixture.Context;
+        await using var context = _inMemoryFixture.DbContext;
         
         var (userService, jwtAuthService) = JwtAuthTestExtensions.GetUserService(context);
         var newUser = new CreateUserDto
