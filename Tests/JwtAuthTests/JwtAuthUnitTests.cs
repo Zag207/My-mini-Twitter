@@ -1,5 +1,3 @@
-using System.Collections.Generic;
-using System.Threading.Tasks;
 using Application.Common.DTO;
 using AwesomeAssertions;
 using Tests.Shared;

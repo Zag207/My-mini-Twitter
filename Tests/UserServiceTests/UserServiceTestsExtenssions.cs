@@ -1,4 +1,3 @@
-using System.Threading.Tasks;
 using Amazon.S3;
 using Application;
 using Infrastructure;
