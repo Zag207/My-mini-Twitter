@@ -15,7 +15,7 @@ public static class AuthDiRegistration
         var authJwtSettings = configuration.GetSection(nameof(AuthJwtSettings)).Get<AuthJwtSettings>();
         var key = Encoding.UTF8.GetBytes(authJwtSettings.SecretKey);
         
-        services.Configure<AuthJwtSettings>(configuration.GetSection("AuthSettings"));
+        services.Configure<AuthJwtSettings>(configuration.GetSection(nameof(AuthJwtSettings)));
         
         services.AddScoped<IAuthService, JwtAuthService>();
         services.AddScoped<JwtService>();
