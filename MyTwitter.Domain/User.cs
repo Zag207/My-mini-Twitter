@@ -9,6 +9,7 @@ public class User
     public string? Bio { get; set; }
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
     public bool IsVerified { get; set; }
+    public Role Role { get; set; } =  Role.User;
     
     public IList<Post> Posts { get; set; } = new List<Post>();
     public IList<Comment> Comments { get; set; } = new List<Comment>();
