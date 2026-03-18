@@ -23,6 +23,7 @@ public class JwtService(
         {
             new("username", user.UserName),
             new("email", user.Email),
+            new("role", user.Role.ToString()),
         };
 
         var jwtToken = new JwtSecurityToken(
