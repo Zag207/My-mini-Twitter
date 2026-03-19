@@ -40,6 +40,13 @@ public static class AuthDiRegistration
                     ClockSkew = TimeSpan.FromMinutes(5),
                 };
             });
+        
+        services.AddAuthorization(options =>
+        {
+            options.AddPolicy("RequireAdminRole", policy => policy.RequireRole("Admin"));
+            options.AddPolicy("ForAll", 
+                policy => policy.RequireRole("Admin", "User"));
+        });
 
         return services;
     }
