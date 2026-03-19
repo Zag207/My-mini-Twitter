@@ -6,6 +6,7 @@
         <ImplicitUsings>enable</ImplicitUsings>
         <DockerDefaultTargetOS>Linux</DockerDefaultTargetOS>
         <RootNamespace>MyTwitter</RootNamespace>
+        <UserSecretsId>d9cd995f-221d-46ca-8833-6740dc8a484b</UserSecretsId>
     </PropertyGroup>
 
     <ItemGroup>
