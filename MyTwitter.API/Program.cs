@@ -67,6 +67,9 @@ if (app.Environment.IsDevelopment())
 app.UseHttpsRedirection();
 app.UseSerilogRequestLogging();
 
+app.UseAuthentication();
+app.UseAuthorization();
+
 app.Lifetime.ApplicationStarted.Register(() =>
 {
     var urlList = builder.Configuration["ASPNETCORE_URLS"];
@@ -75,6 +78,7 @@ app.Lifetime.ApplicationStarted.Register(() =>
 });
 
 app.MapUserEndpoints();
+app.MapAuthEndpoints();
 
 app.Run();
 

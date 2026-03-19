@@ -4,8 +4,6 @@ using Application.Mappings;
 using FluentValidation;
 using Microsoft.AspNetCore.Mvc;
 using MyTwitter.Dtos;
-using MyTwitter.Validators;
-using Persistence.Migrations;
 
 namespace MyTwitter.API;
 
@@ -32,7 +30,7 @@ public static class UserEndpoints
             {
                 return Results.InternalServerError("Какая-то ошибка на сервере");
             }
-        });
+        }).RequireAuthorization();
 
         userGroup.MapGet("/", async (
             UserService userService, 
@@ -49,7 +47,7 @@ public static class UserEndpoints
             {
                 return Results.InternalServerError("Какая-то ошибка на сервере");
             }
-        });
+        }).RequireAuthorization(policy => policy.RequireClaim("RequireAdminRole"));
 
         userGroup.MapPost("/createUser", async (
             [FromForm] CreateUserDtoApi userDto,
@@ -73,7 +71,7 @@ public static class UserEndpoints
             await userService.CreateUser(user, ct);
 
             return Results.Ok();
-        });
+        }).RequireAuthorization();
 
         userGroup.MapDelete("/deleteUser/{userName}", async (
             string userName,
@@ -86,7 +84,7 @@ public static class UserEndpoints
             if (deleteStatus)
                 return Results.Ok();
             return Results.NotFound();
-        });
+        }).RequireAuthorization();
 
         userGroup.MapPut("/updateUser/{userName}", async (
             string userName,
@@ -118,6 +116,6 @@ public static class UserEndpoints
             {
                 return Results.NotFound($"User with username {userDto.UserName} not found");
             }
-        });
+        }).RequireAuthorization();
     }
 }
