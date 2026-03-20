@@ -88,7 +88,7 @@ public static class UserEndpoints
 
         userGroup.MapPut("/updateUser/{userName}", async (
             string userName,
-            [FromForm] UpdateUserDtoApi userDto,
+            UpdateUserDtoApi userDto,
             IValidator<UpdateUserDtoApi> userDtoValidator,
             UserService userService,
             CancellationToken ct = default
@@ -103,18 +103,38 @@ public static class UserEndpoints
                 Email = userDto.Email
             };
             
-            if(userDto.AvatarFile != null)
-                user.NewAvatar =  userDto.AvatarFile.ToAvatarAttachmentInfo();
-
             try
             {
                 await userService.UpdateUser(userName, user, ct);
 
-                return Results.Redirect($"users/{user.UserName}");
+                return Results.Ok();
             }
             catch (KeyNotFoundException)
             {
                 return Results.NotFound($"User with username {userDto.UserName} not found");
+            }
+        }).RequireAuthorization();
+
+        userGroup.MapPost("/updateUser/{userName}/avatar", async (
+            string userName,
+            IFormFile avatarFile,
+            UserService userService,
+            CancellationToken ct = default
+            ) =>
+        {
+            var updatedUser = new UpdateUserDto();
+            
+            updatedUser.NewAvatar =  avatarFile.ToAvatarAttachmentInfo();
+            
+            try
+            {
+                await userService.UpdateUser(userName, updatedUser, ct);
+
+                return Results.Ok();
+            }
+            catch (KeyNotFoundException)
+            {
+                return Results.NotFound($"User with username {userName} not found");
             }
         }).RequireAuthorization();
     }
